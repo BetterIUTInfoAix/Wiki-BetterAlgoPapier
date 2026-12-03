@@ -34,6 +34,8 @@ fsi
 
 Les marques se combinent (` ```algo norun erreur `).
 
+La CI le contrôle : `npm run check:algo` exécute chaque bloc de `docs/` et échoue si un bloc sans marque ne passe pas (une entrée `saisir` manquante est tolérée), ou si un bloc `erreur` passe.
+
 ## Ajouter un exercice interactif
 
 Le wiki supporte deux types d'exercices interactifs : **QCM** et **texte à trous**.
@@ -177,6 +179,7 @@ src/
 npm install
 npm run typecheck
 npm test
+npm run check:algo
 npm run build
 npm run serve
 ```

@@ -34,6 +34,8 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+      # Chaque bloc ```algo de docs/ doit passer le compilateur (métas norun/erreur).
+      - run: npm run check:algo
       - run: npm run build
       # Pas d'artefact sur les PR : il ne sert qu'au job deploy (main).
       # v5 exclut les dotfiles (dont .nojekyll, inutile en déploiement Actions).
