@@ -53,7 +53,7 @@ fin
 
 ## Pas à pas
 
-```algo
+```algo norun
 declarer compteur : entier;
 compteur <- 5;
 incrementer (compteur);

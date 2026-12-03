@@ -11,6 +11,17 @@ versionnée séparément.
 
 ## [Non publié]
 
+### Ajouté
+
+- Blocs `algo` exécutables : sous chaque bloc, les boutons **Exécuter**
+  (avec un champ *Entrées* pour les `saisir`), **Vérifier** et **Python**,
+  propulsés par le compilateur AlgoCompiler compilé en WASM et chargé au
+  premier clic. Les extraits qui ne tournent pas seuls sont marqués
+  ` ```algo norun ` (voir CONTRIBUTING.md).
+- CI : `npm run check:algo` exécute chaque bloc `algo` du wiki ; un workflow
+  quotidien ouvre une PR de mise à jour à chaque nouvelle release
+  d'AlgoCompiler.
+
 ### Modifié
 
 - Page d'accueil : la section « compilateur » présente désormais

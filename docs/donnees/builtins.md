@@ -50,7 +50,7 @@ afficher (d);
 - `toupper (c)` / `tolower (c)` — passer en majuscule / minuscule.
 - `isdigit (c)`, `isalpha (c)`, `isalnum (c)`, `isspace (c)`, `ispunct (c)`, `isupper (c)`, `islower (c)` — des questions qui renvoient `vrai`/`faux`.
 
-```algo
+```algo norun
 declarer lettre : caractere;
 saisir (lettre);
 si (isdigit (lettre))
@@ -79,7 +79,7 @@ d <- rand (1, 6);
 afficher (d);
 ```
 
-```algo
+```algo norun
 declarer c : caractere;
 saisir (c);
 si (isalpha (c))

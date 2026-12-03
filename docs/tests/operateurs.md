@@ -15,7 +15,7 @@ format: mdx
 
 ## Le minimum vital
 
-```algo
+```algo norun
 age vaut 18
 note ne_vaut_pas 20
 ```
@@ -46,7 +46,7 @@ Avec `age` qui vaut 19, évaluons `age vaut 18 OU age vaut 19` :
 
 `+ - * / %` comme en maths, plus `modulo (a, b)` pour le reste d’une division :
 
-```algo
+```algo norun
 reste <- modulo (17, 5);
 ```
 
@@ -58,7 +58,7 @@ Contrairement aux maths (tout évalué d’un coup), l’ordinateur évalue **da
 
 Exemple conceptuel : pour tester la date d’un fichier, vérifie **d’abord** qu’il existe. `fichierExiste`, `dateCreation` et `effacerFichier` ci-dessous sont des fonctions fictives de l’exemple (pas des primitives intégrées au langage) :
 
-```algo
+```algo norun
 si (fichierExiste("ADetruire") ET_ALORS dateCreation("ADetruire") < dateSeuil)
     effacerFichier("ADetruire");
 fsi
@@ -85,17 +85,17 @@ Trois symboles, trois jobs : `<-` **range**, `vaut` **compare**, `=` tout seul *
 <details>
 <summary>Solutions</summary>
 
-```algo
+```algo norun
 note vaut 10
 age ne_vaut_pas 0
 x > 5
 ```
 
-```algo
+```algo norun
 age >= 18 ET prenom ne_vaut_pas ""
 ```
 
-```algo
+```algo norun
 x >= 10 ET x <= 20
 ```
 </details>

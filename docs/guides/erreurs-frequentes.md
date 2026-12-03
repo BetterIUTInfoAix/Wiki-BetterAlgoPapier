@@ -15,7 +15,7 @@ Aucun : reviens ici chaque fois qu’un programme « ne marche pas ».
 
 ## 1. Le `;` oublié
 
-```algo
+```algo erreur
 afficher ("oubli")
 ```
 
@@ -23,7 +23,7 @@ Le compilateur (et ton prof) attendent un `;` à la fin de chaque instruction si
 
 ## 2. `<-` confondu avec `vaut`
 
-```algo
+```algo erreur
 si (x <- 10)
     afficher ("dix");
 fsi
@@ -41,7 +41,7 @@ Ta procédure modifie une variable mais elle est déclarée `in` ? C’est comme
 
 ## 5. La boucle qui ne s’arrête jamais
 
-```algo
+```algo erreur
 algorithme boucleInfinie
 debut
     declarer age : entier;
