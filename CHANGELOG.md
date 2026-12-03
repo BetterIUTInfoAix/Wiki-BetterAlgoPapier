@@ -11,6 +11,26 @@ versionnée séparément.
 
 ## [Non publié]
 
+## [1.1.1] — 2026-12-03
+
+Correctifs de performance et de persistance. Aucun changement d'API.
+
+### Corrigé
+
+- **Boucle infinie de re-rendus** dans les exercices (`Quiz`, `FillInBlank`)
+  lorsqu'une sauvegarde existait dans localStorage : la fonction renvoyée par
+  `useEffectEvent` change d'identité à chaque rendu, ce qui réexécutait la
+  restauration à chaque rendu (jusqu'à ~600 000 mutations DOM en 5 s mesurées)
+  et écrasait les réponses en cours. La restauration ne s'exécute désormais
+  qu'une fois par exercice. La persistance des réponses fonctionne à nouveau
+  (clic → rechargement → réponse restaurée).
+- Saccades à chaque clic/frappe dans les exercices : la sauvegarde localStorage
+  (écriture synchrone bloquante) est désormais délayée de 300 ms, et le rendu
+  inline (`code`/`**gras**`) est mis en cache.
+- Animation des menus dépliants de la sidebar : durée plafonnée à 180 ms en
+  `ease-out` (au lieu d'une durée dynamique > 300 ms en `ease-in-out`), sans
+  `will-change` inutile.
+
 ## [1.1.0] — 2026-12-03
 
 ### Ajouté
