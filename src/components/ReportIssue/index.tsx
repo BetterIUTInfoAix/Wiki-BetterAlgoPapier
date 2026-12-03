@@ -20,6 +20,7 @@ const REPO = 'BetterIUTInfoAix/Wiki-BetterAlgoPapier';
 
 const TEMPLATES = {
   quiz: 'qcm.yml',
+  fillblank: 'qcm.yml',
   wiki: 'wiki.yml',
 } as const;
 
@@ -38,13 +39,21 @@ export type ReportIssueProps = {
   userAnswer?: string;
 };
 
-const LABELS = {quiz: 'Signaler cette question', wiki: 'Signaler une erreur'};
+const LABELS = {
+  quiz: 'Signaler cette question',
+  fillblank: 'Signaler cet exercice',
+  wiki: 'Signaler une erreur',
+} as const;
+
+/** Préfixe du titre d'issue selon le type d'exercice. */
+const TITLE_TAGS = {quiz: 'QCM', fillblank: 'Exercice'} as const;
 
 /**
  * Retire la mise en forme inline des options (`code`, **gras**) : le rapport
  * part dans un champ de formulaire GitHub, pas dans du Markdown rendu.
+ * Exporté : réutilisé pour les aria-label des trous (texte à trous).
  */
-function plain(text: string): string {
+export function plain(text: string): string {
   return text.replace(/`/g, '').replace(/\*\*/g, '').trim();
 }
 
@@ -63,9 +72,9 @@ export default function ReportIssue({
 
   const params = new URLSearchParams({template: TEMPLATES[kind]});
 
-  if (kind === 'quiz' && exerciseId) {
+  if (kind !== 'wiki' && exerciseId) {
     const label = pageTitle ? `${pageTitle} (${exerciseId})` : exerciseId;
-    params.set('title', `[QCM] ${label}`);
+    params.set('title', `[${TITLE_TAGS[kind]}] ${label}`);
     params.set('exercice', exerciseId);
     if (question) {
       params.set('question', plain(question));
@@ -81,7 +90,7 @@ export default function ReportIssue({
   const href = `https://github.com/${REPO}/issues/new?${params.toString()}`;
   const label = LABELS[kind];
   const ariaLabel =
-    kind === 'quiz' && exerciseId
+    kind !== 'wiki' && exerciseId
       ? `${label} — exercice ${exerciseId}`
       : label;
 

@@ -19,6 +19,6 @@ export default function prismIncludeLanguages(PrismObject) {
   registerAlgoPapier(PrismObject);
   delete globalThis.Prism;
   if (typeof PrismBefore !== 'undefined') {
-    globalThis.Prism = PrismObject;
+    globalThis.Prism = PrismBefore;
   }
 }

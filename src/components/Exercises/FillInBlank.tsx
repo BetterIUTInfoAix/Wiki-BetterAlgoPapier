@@ -3,7 +3,7 @@ import clsx from 'clsx';
 import type {FillInBlankConfig} from './types';
 import {renderInline} from './Inline';
 import {goToNextExercise} from './navigate';
-import ReportIssue from '@site/src/components/ReportIssue';
+import ReportIssue, {plain} from '@site/src/components/ReportIssue';
 import styles from './styles.module.css';
 
 /**
@@ -197,7 +197,7 @@ export default function FillInBlank({id, title, blanks, hint}: FillInBlankConfig
                   isCorrect && styles.blankCorrect,
                   isWrong && styles.blankWrong,
                 )}
-                aria-label={`Trou ${idx + 1}${b.before ? ` après « ${b.before.trim().slice(-40)} »` : ''}`}
+                aria-label={`Trou ${idx + 1}${b.before ? ` après « ${plain(b.before).slice(-40)} »` : ''}`}
               />
               <span className={styles.blankAfter}>{renderInline(b.after)}</span>
             </span>
@@ -246,7 +246,7 @@ export default function FillInBlank({id, title, blanks, hint}: FillInBlankConfig
 
       <div className={styles.reportRow}>
         <ReportIssue
-          kind="quiz"
+          kind="fillblank"
           pageTitle={title}
           exerciseId={id}
           question={statement}

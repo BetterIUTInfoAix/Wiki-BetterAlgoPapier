@@ -41,9 +41,11 @@ export function goToNextExercise(current: HTMLElement | null): void {
   }
 
   // Dernier exercice de la page : on enchaîne sur la page suivante du parcours.
+  // nextPage.href = URL absolue résolue par le navigateur ; on n'accepte que
+  // même origin (défense en profondeur : jamais de navigation vers un autre hôte).
   const nextPage = document.querySelector<HTMLAnchorElement>(NEXT_PAGE_SELECTOR);
-  const href = nextPage?.getAttribute('href');
-  if (href) {
+  const href = nextPage?.href;
+  if (href && href.startsWith(`${window.location.origin}/`)) {
     window.location.assign(href);
   }
 }
