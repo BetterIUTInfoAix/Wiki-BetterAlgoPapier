@@ -33,6 +33,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
+      - run: npm test
       - run: npm run build
       # Pas d'artefact sur les PR : il ne sert qu'au job deploy (main).
       # v5 exclut les dotfiles (dont .nojekyll, inutile en déploiement Actions).
