@@ -48,6 +48,13 @@
   color: white;
 }
 
+/* Mode sombre : --ifm-color-primary devient #8ea6ff, blanc dessus ≈ 2,3:1
+   → non conforme AA. Fond bleu foncé + texte pâle, comme les autres badges. */
+[data-theme='dark'] .exerciseBadge {
+  background: #1e3a8a;
+  color: #e0e7ff;
+}
+
 /* Mode clair : texte vert foncé sur fond vert pâle (contraste AA).
    Blanc sur #10b981 ≈ 2,3:1 → non conforme, donc inversé. */
 .fillInBlank .exerciseBadge {
