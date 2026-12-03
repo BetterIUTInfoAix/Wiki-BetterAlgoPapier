@@ -36,6 +36,25 @@ Les marques se combinent (` ```algo norun erreur `).
 
 La CI le contrôle : `npm run check:algo` exécute chaque bloc de `docs/` et échoue si un bloc sans marque ne passe pas (une entrée `saisir` manquante est tolérée), ou si un bloc `erreur` passe.
 
+### Mettre à jour le compilateur
+
+Le wiki utilise une version **figée** d'AlgoCompiler : la dépendance `algo-wasm` de `package.json` pointe vers l'archive web d'une release précise (`algocompiler-wasm-web-vX.Y.Z.tgz`). Une nouvelle release ne change donc rien au site tant qu'une PR ne l'a pas fait entrer.
+
+Le workflow `bump-algo-wasm.yml` prépare cette PR chaque jour (ou à la demande, onglet *Actions*). S'il trouve une release plus récente, il vérifie l'empreinte SHA-256 de l'archive, l'installe, lance typecheck, tests, build et `check:algo`, puis ouvre la PR `chore(deps): algo-wasm vX.Y.Z` :
+
+- **PR prête** : relire les notes de version, puis merger.
+- **PR en brouillon** : des exemples du wiki ne passent plus (la liste est dans la description). Les adapter dans la PR, ou ouvrir une issue dans AlgoCompiler s'il s'agit d'une régression du compilateur.
+- **Aucune PR et workflow en échec** : le typecheck, les tests ou le build cassent avec la nouvelle version — lire le journal du workflow.
+
+La CI du wiki ne se lance pas sur une PR ouverte par GitHub Actions ; le workflow fait les vérifications lui-même. Pour la relancer, fermer puis rouvrir la PR. Le workflow a besoin du réglage « Allow GitHub Actions to create and approve pull requests » (*Settings → Actions → General*).
+
+Mise à jour manuelle :
+
+```bash
+npm install "algo-wasm@$(npm run -s algo-wasm-version -- url vX.Y.Z)"
+npm run check:algo
+```
+
 ## Ajouter un exercice interactif
 
 Le wiki supporte deux types d'exercices interactifs : **QCM** et **texte à trous**.

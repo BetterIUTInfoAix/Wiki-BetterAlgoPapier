@@ -1,0 +1,139 @@
+name: Mise à jour du compilateur (algo-wasm)
+
+# Chaque jour, compare la version d'algo-wasm figée dans package.json avec
+# la dernière release d'AlgoCompiler. Si elle est plus récente, vérifie
+# l'archive (SHA-256), la teste dans le wiki (typecheck, tests, build,
+# check:algo) et ouvre une PR. Si un exemple du wiki ne passe plus, la PR
+# est ouverte en brouillon avec la liste des blocs en échec.
+#
+# Prérequis : « Allow GitHub Actions to create and approve pull requests »
+# coché dans Settings → Actions → General.
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: bump-algo-wasm
+  cancel-in-progress: false
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      COMPILER_REPO: BetterIUTInfoAix/AlgoCompiler
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Comparer avec la dernière release d'AlgoCompiler
+        id: version
+        run: |
+          LATEST=$(gh release view -R "$COMPILER_REPO" --json tagName -q .tagName)
+          # Refuse toute version hors vX.Y.Z avant de s'en servir.
+          URL=$(npm run -s algo-wasm-version -- url "$LATEST")
+          CURRENT=$(npm run -s algo-wasm-version -- current)
+          ASSET="algocompiler-wasm-web-${LATEST}.tgz"
+          BRANCH="deps/algo-wasm-${LATEST}"
+          skip() { echo "::notice::$1"; echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0; }
+          [ "$LATEST" != "$CURRENT" ] || skip "algo-wasm déjà à jour ($CURRENT)."
+          gh release view "$LATEST" -R "$COMPILER_REPO" --json assets -q '.assets[].name' \
+            | grep -xF "$ASSET" > /dev/null || skip "Archive web pas encore publiée pour $LATEST."
+          ! git ls-remote --exit-code --heads origin "$BRANCH" > /dev/null \
+            || skip "La branche $BRANCH existe déjà (PR déjà ouverte)."
+          {
+            echo "skip=false"
+            echo "latest=$LATEST"
+            echo "current=$CURRENT"
+            echo "url=$URL"
+            echo "asset=$ASSET"
+            echo "branch=$BRANCH"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Vérifier l'empreinte de l'archive
+        if: steps.version.outputs.skip == 'false'
+        working-directory: ${{ runner.temp }}
+        env:
+          LATEST: ${{ steps.version.outputs.latest }}
+          ASSET: ${{ steps.version.outputs.asset }}
+        run: |
+          gh release download "$LATEST" -R "$COMPILER_REPO" -p "$ASSET" -p "$ASSET.sha256"
+          sha256sum -c "$ASSET.sha256"
+
+      - name: Installer la nouvelle version
+        if: steps.version.outputs.skip == 'false'
+        env:
+          URL: ${{ steps.version.outputs.url }}
+        run: |
+          npm ci
+          npm install "algo-wasm@$URL"
+
+      - name: Typecheck, tests et build
+        if: steps.version.outputs.skip == 'false'
+        run: |
+          npm run typecheck
+          npm test
+          npm run build
+
+      - name: Exécuter les exemples du wiki
+        id: check
+        if: steps.version.outputs.skip == 'false'
+        run: |
+          if npm run -s check:algo > "$RUNNER_TEMP/check-algo.txt" 2>&1; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          fi
+          cat "$RUNNER_TEMP/check-algo.txt"
+
+      - name: Ouvrir la PR
+        if: steps.version.outputs.skip == 'false'
+        env:
+          LATEST: ${{ steps.version.outputs.latest }}
+          CURRENT: ${{ steps.version.outputs.current }}
+          BRANCH: ${{ steps.version.outputs.branch }}
+          CHECK_OK: ${{ steps.check.outputs.ok }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$BRANCH"
+          git add package.json package-lock.json
+          git commit -m "chore(deps): algo-wasm $LATEST"
+          git push origin "$BRANCH"
+
+          BODY="$RUNNER_TEMP/pr-body.md"
+          {
+            echo "Mise à jour du compilateur AlgoCompiler : \`algo-wasm\` $CURRENT → $LATEST."
+            echo
+            echo "Notes de version : https://github.com/$COMPILER_REPO/releases/tag/$LATEST"
+            echo
+            echo "## Vérifications (faites par ce workflow)"
+            echo
+            echo "- Empreinte SHA-256 de l'archive : ✓"
+            echo "- Typecheck, tests et build : ✓"
+            if [ "$CHECK_OK" = "true" ]; then
+              echo "- Exemples du wiki (\`npm run check:algo\`) : ✓"
+            else
+              echo "- Exemples du wiki (\`npm run check:algo\`) : ✗ — adapter les blocs ci-dessous dans cette PR, ou ouvrir une issue dans AlgoCompiler s'il s'agit d'une régression."
+              echo
+              echo '````'
+              cat "$RUNNER_TEMP/check-algo.txt"
+              echo '````'
+            fi
+            echo
+            echo "La CI du wiki ne se lance pas sur une PR ouverte par GitHub Actions : les vérifications ci-dessus en tiennent lieu. Pour la relancer, ferme puis rouvre la PR."
+          } > "$BODY"
+
+          DRAFT=()
+          [ "$CHECK_OK" = "true" ] || DRAFT=(--draft)
+          gh pr create --base main --head "$BRANCH" \
+            --title "chore(deps): algo-wasm $LATEST" --body-file "$BODY" "${DRAFT[@]}"

@@ -18,6 +18,9 @@ versionnée séparément.
   propulsés par le compilateur AlgoCompiler compilé en WASM et chargé au
   premier clic. Les extraits qui ne tournent pas seuls sont marqués
   ` ```algo norun ` (voir CONTRIBUTING.md).
+- CI : `npm run check:algo` exécute chaque bloc `algo` du wiki ; un workflow
+  quotidien ouvre une PR de mise à jour à chaque nouvelle release
+  d'AlgoCompiler.
 
 ### Modifié
 
