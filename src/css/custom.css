@@ -56,19 +56,15 @@ html {
   scroll-behavior: smooth;
 }
 
-/* Active l'interpolation native vers les tailles intrinsèques
-   (height: auto, etc.) — Chromium 129+, ignoré ailleurs sans casse. */
-:root {
-  interpolate-size: allow-keywords;
-}
-
 /* Menus dépliants de la sidebar : Docusaurus anime `height` en inline (JS)
    avec une durée dynamique souvent > 300 ms, ease-in-out et
    will-change: height → saccadé sur les gros menus. On plafonne à 180 ms
-   en ease-out (feedback d'interaction ≤ 200 ms) et on retire will-change
-   (sans effet sur une propriété de layout). La propriété transitionnée
-   reste `height` (inline) : le transitionend du JS se déclenche toujours. */
+   en ease-out (feedback d'interaction ≤ 200 ms), on limite la transition
+   à `height` (évite un `transition: all` implicite) et on retire
+   will-change (sans effet sur une propriété de layout). Le transitionend
+   JS se déclenche toujours sur `height`. */
 .menu__list {
+  transition-property: height !important;
   transition-duration: 180ms !important;
   transition-timing-function: ease-out !important;
   will-change: auto !important;

@@ -81,22 +81,35 @@ export default function FillInBlank({id, title, blanks, hint}: FillInBlankConfig
   });
 
   // Ne se réexécute qu'au montage (ou si l'id change) : la restauration ne
-  // doit jamais écraser une saisie en cours.
+  // doit jamais écraser une saisie en cours. Garde-fou par storageKey :
+  // l'identité de la fonction renvoyée par useEffectEvent change à chaque
+  // rendu, donc la mettre dans les deps provoquerait une boucle infinie
+  // (restauration → setState → re-rendu → restauration…).
+  const restoredForKey = useRef<string | null>(null);
   useEffect(() => {
+    if (restoredForKey.current === storageKey) return;
+    restoredForKey.current = storageKey;
     restoreValues();
     setStorageReady(true);
   }, [storageKey, restoreValues]);
 
+  // Sauvegarde délayée (300 ms) : localStorage.setItem est synchrone et
+  // bloquant sur le thread principal — à chaque frappe, ça peut causer
+  // des saccades (surtout sur Safari). Le délai est court : la perte
+  // maximale en cas de fermeture immédiate reste négligeable.
   useEffect(() => {
     if (!storageReady) return;
-    try {
-      localStorage.setItem(
-        storageKey,
-        JSON.stringify({values, submitted, solved}),
-      );
-    } catch {
-      // localStorage indisponible — l'exercice reste utilisable en mémoire
-    }
+    const timer = setTimeout(() => {
+      try {
+        localStorage.setItem(
+          storageKey,
+          JSON.stringify({values, submitted, solved}),
+        );
+      } catch {
+        // localStorage indisponible — l'exercice reste utilisable en mémoire
+      }
+    }, 300);
+    return () => clearTimeout(timer);
   }, [values, submitted, solved, storageKey, storageReady]);
 
   // Navigation manuelle (bouton « Suivant ») : exercice suivant sur la page,

@@ -18,10 +18,21 @@ import {Fragment} from 'react';
 
 const INLINE_PATTERN = /(`[^`]+`|\*\*[^*]+\*\*)/g;
 
+/**
+ * Cache des rendus inline : les textes des exercices sont des chaînes
+ * statiques, donc le résultat est mis en cache (les éléments React sont
+ * immutables, les réutiliser d'un rendu à l'autre est sûr). Évite de
+ * re-splitter/recréer tout l'arbre à chaque re-rendu de l'exercice.
+ */
+const cache = new Map<string, ReactNode>();
+
 export function renderInline(text: string): ReactNode {
+  const hit = cache.get(text);
+  if (hit !== undefined) return hit;
+
   const parts = text.split(INLINE_PATTERN).filter((part) => part !== '');
 
-  return parts.map((part, index) => {
+  const result = parts.map((part, index) => {
     if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
       return <code key={index}>{part.slice(1, -1)}</code>;
     }
@@ -34,4 +45,8 @@ export function renderInline(text: string): ReactNode {
     }
     return <Fragment key={index}>{part}</Fragment>;
   });
+
+  if (cache.size > 1000) cache.clear();
+  cache.set(text, result);
+  return result;
 }
