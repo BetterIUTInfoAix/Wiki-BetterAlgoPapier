@@ -1,0 +1,84 @@
+/**
+ * Boutons et résultats du compilateur sous un bloc ```algo.
+ * Variables Infima uniquement → compatible thème clair/sombre.
+ */
+
+/* Le bloc de code au-dessus a une marge basse de var(--ifm-leading) :
+   on remonte la barre pour qu'elle colle visuellement au bloc. */
+.runner {
+  margin: calc(-1 * var(--ifm-leading) + 0.5rem) 0 var(--ifm-leading);
+}
+
+.toolbar {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.button {
+  min-height: 2.5rem;
+  font-weight: 700;
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--ifm-color-primary);
+  outline-offset: 2px;
+}
+
+.inputs {
+  margin-top: 0.75rem;
+}
+
+.inputsLabel {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.inputsField {
+  display: block;
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--ifm-color-emphasis-400);
+  border-radius: var(--ifm-code-border-radius);
+  background: var(--ifm-background-color);
+  color: var(--ifm-font-color-base);
+  font-family: var(--ifm-font-family-monospace);
+  font-size: var(--ifm-code-font-size);
+  resize: vertical;
+}
+
+.inputsField:focus-visible {
+  outline: 2px solid var(--ifm-color-primary);
+  outline-offset: 1px;
+}
+
+/* Entrée saisir manquante : on guide vers le champ. */
+.needed {
+  border-color: var(--ifm-color-warning-dark);
+  box-shadow: 0 0 0 2px var(--ifm-color-warning-lightest);
+}
+
+.status {
+  margin: 0.75rem 0 0;
+  font-size: 0.875rem;
+  color: var(--ifm-color-emphasis-700);
+}
+
+.panel {
+  margin: 0.75rem 0 0;
+  padding: 0.75rem 1rem;
+  border-left: 4px solid;
+  border-radius: var(--ifm-code-border-radius);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.output {
+  border-left-color: var(--ifm-color-success);
+}
+
+.error {
+  border-left-color: var(--ifm-color-danger);
+}

@@ -22,6 +22,7 @@
     "@docusaurus/preset-classic": "3.10.2",
     "@easyops-cn/docusaurus-search-local": "0.55.3",
     "@mdx-js/react": "^3.1.1",
+    "algo-wasm": "https://github.com/BetterIUTInfoAix/AlgoCompiler/releases/download/v0.2.0/algocompiler-wasm-web-v0.2.0.tgz",
     "clsx": "^2.1.1",
     "prism-react-renderer": "^2.4.1",
     "react": "^19.3.1",
