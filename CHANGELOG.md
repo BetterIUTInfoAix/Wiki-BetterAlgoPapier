@@ -11,6 +11,39 @@ versionnée séparément.
 
 ## [Non publié]
 
+## [1.1.0] — 2026-12-03
+
+### Ajouté
+
+- Composant `CodeWindow` partagé pour les fenêtres de code de la page
+  d'accueil (héros + extension VSCode), avec une palette de coloration
+  syntaxique unique (`syntax.module.css`).
+
+### Modifié
+
+- Dépendances à jour : react/react-dom 19.3.1, TypeScript 7.0.2,
+  @mdx-js/react 3.1.1, clsx 2.1.1, prism-react-renderer 2.4.1,
+  @types/react 19.3.3.
+- Exercices (`Quiz`, `FillInBlank`) : la restauration localStorage passe par
+  `useEffectEvent` (React 19.2+) — l'effet ne dépend plus des props recréées
+  à chaque rendu MDX et ne s'exécute qu'au montage.
+- Page d'accueil : héros sans dégradé, pastilles de fenêtre supprimées,
+  badge d'exercice en minuscules (plus de capitales suivies d'un
+  espacement).
+- `tsconfig.json` compatible TypeScript 7 (`baseUrl` supprimé, `paths`
+  relatif au fichier).
+
+### Corrigé
+
+- Contraste AA du badge QCM en mode sombre (fond `#1e3a8a`, texte `#e0e7ff`).
+- Signalement d'un texte à trous : `kind="fillblank"` dédié (label et tag de
+  titre d'issue propres), au lieu de réutiliser `kind="quiz"`.
+- Navigation « Suivant » des exercices : URL résolue (`nextPage.href`) et
+  contrôle same-origin avant `location.assign`.
+- `prism-include-languages.js` : restaure le global `Prism` précédent au lieu
+  de le remplacer par l'objet courant.
+- `aria-label` des trous : marqueurs inline (`code`, **gras**) retirés.
+
 ## [1.0.1] — 2026-09-29
 
 Correctif de contenu. Aucun changement d'API, aucun changement de
