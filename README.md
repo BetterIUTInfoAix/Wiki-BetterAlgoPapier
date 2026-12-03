@@ -1,6 +1,6 @@
 # Wiki BetterAlgoPapier
 
-Wiki statique d’algo papier pour les L1 de l’IUT d’Aix — extension VSCode **BetterAlgoPapier** + futur compilateur.
+Wiki statique d’algo papier pour les L1 de l’IUT d’Aix — extension VSCode **BetterAlgoPapier** + compilateur **AlgoCompiler** ([playground](https://betteriutinfoaix.github.io/AlgoCompiler/) / [CLI](https://github.com/BetterIUTInfoAix/AlgoCompiler)).
 
 - Stack : **Docusaurus 3 + TypeScript**, Node **>= 24**, recherche offline FR (`docusaurus-search-local`), highlight custom `algo` porté de l’extension.
 - Contenu : `docs/` en Markdown (MDX seulement pour l’interactif futur).
@@ -30,4 +30,4 @@ Push sur `main` → workflow `Deploy Docusaurus to GitHub Pages` → https://Bet
 
 1. Une page = une notion, exemples ` ```algo ` vérifiés dans l’extension `.algo`.
 2. Ton simple, tableaux comparatifs, 1 anti-exemple par page langage.
-3. Référence extension alignée sur **1.0.5** en attendant le compilateur.
+3. Référence extension alignée sur **1.0.5** ; pour exécuter le code, utiliser le [compilateur AlgoCompiler](https://github.com/BetterIUTInfoAix/AlgoCompiler).

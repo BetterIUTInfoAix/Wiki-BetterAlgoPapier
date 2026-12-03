@@ -39,6 +39,14 @@
   background: var(--ifm-code-background);
   border-radius: 10px;
   border: 1px solid var(--ifm-color-emphasis-300);
+  margin-bottom: 1.5rem;
+}
+
+.compilerCta {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  justify-content: center;
   margin-bottom: 1rem;
 }
 

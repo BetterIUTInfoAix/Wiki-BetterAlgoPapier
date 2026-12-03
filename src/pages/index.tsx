@@ -13,7 +13,7 @@ export default function Home(): ReactNode {
   return (
     <Layout
       title={siteConfig.title}
-      description="Wiki clair d'algo papier pour les L1 de l'IUT d'Aix — extension VSCode + futur compilateur.">
+      description="Wiki clair d'algo papier pour les L1 de l'IUT d'Aix — extension VSCode + compilateur AlgoCompiler.">
       <LandingHero />
       <main>
         <LandingStats />

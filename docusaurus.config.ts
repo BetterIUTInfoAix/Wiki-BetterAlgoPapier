@@ -6,7 +6,7 @@ import type * as Preset from '@docusaurus/preset-classic';
 
 const config: Config = {
   title: 'Wiki BetterAlgoPapier',
-  tagline: 'Wiki clair d’algo papier pour les L1 de l’IUT d’Aix — extension VSCode + futur compilateur',
+  tagline: 'Wiki clair d’algo papier pour les L1 de l’IUT d’Aix — extension VSCode + compilateur AlgoCompiler',
   favicon: 'img/favicon.ico',
 
   future: {

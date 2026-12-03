@@ -11,6 +11,12 @@ versionnée séparément.
 
 ## [Non publié]
 
+### Modifié
+
+- Page d'accueil : la section « compilateur » présente désormais
+  **AlgoCompiler** comme disponible (playground web + CLI), avec boutons
+  d'action vers le playground et le dépôt. Tagline et README mises à jour.
+
 ## [1.1.1] — 2026-12-03
 
 Correctifs de performance et de persistance. Aucun changement d'API.
