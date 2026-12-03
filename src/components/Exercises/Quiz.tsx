@@ -1,4 +1,4 @@
-import {useState, useEffect, useCallback, useRef} from 'react';
+import {useState, useEffect, useCallback, useRef, useEffectEvent} from 'react';
 import clsx from 'clsx';
 import type {QuizConfig} from './types';
 import {renderInline} from './Inline';
@@ -22,7 +22,12 @@ export default function Quiz({id, title, questions, multiple = false}: QuizConfi
 
   // Restaurer les réponses avec leur état : un simple badge « résolu » ne
   // suffit pas à reconstruire le feedback ni les choix affichés.
-  useEffect(() => {
+  // useEffectEvent (stable depuis React 19.2) : la restauration lit les
+  // dernières props (questions, multiple) sans les rendre réactives. Sans
+  // cela, un re-render du parent MDX (qui recrée les tableaux de props à
+  // chaque rendu) réexécuterait l'effet et écraserait les réponses en cours
+  // avec les valeurs restaurées.
+  const restoreAnswers = useEffectEvent(() => {
     try {
       const stored = localStorage.getItem(storageKey);
       if (stored && stored !== 'solved') {
@@ -74,10 +79,15 @@ export default function Quiz({id, title, questions, multiple = false}: QuizConfi
       }
     } catch {
       // localStorage indisponible ou donnée invalide — démarrer vide
-    } finally {
-      setStorageReady(true);
     }
-  }, [storageKey, questions, multiple]);
+  });
+
+  // Ne se réexécute qu'au montage (ou si l'id change) : la restauration ne
+  // doit jamais écraser une saisie en cours.
+  useEffect(() => {
+    restoreAnswers();
+    setStorageReady(true);
+  }, [storageKey, restoreAnswers]);
 
   useEffect(() => {
     if (!storageReady) return;
