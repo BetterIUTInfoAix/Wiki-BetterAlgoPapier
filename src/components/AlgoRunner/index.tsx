@@ -1,20 +1,26 @@
 /**
  * Boutons du compilateur AlgoCompiler sous un bloc ` ```algo `.
  *
- * - Exécuter : lance le programme avec les entrées `saisir` du champ Entrées.
+ * - Exécuter : lance le programme avec les entrées `saisir` du champ Entrées ;
+ * - Vérifier : liste toutes les erreurs détectées sans exécuter ;
+ * - Python : affiche la traduction Python (avec coloration et bouton copier).
  *
  * Le compilateur (WASM) n'est chargé qu'au premier clic (`loadAlgo`).
  * Toute sortie est rendue comme texte : jamais de HTML venu du compilateur.
  */
 import {useId, useRef, useState, type ReactNode} from 'react';
 import clsx from 'clsx';
+import CodeBlock from '@theme-original/CodeBlock';
 
 import {loadAlgo, type AlgoModule} from './loader';
 import {
   hasSaisir,
   isMissingInput,
+  parseCompileResult,
+  parseDiagnostics,
   parseInputs,
   parseRunResult,
+  type Diagnostic,
 } from './protocol';
 
 import styles from './styles.module.css';
@@ -23,7 +29,9 @@ type Panel =
   | {kind: 'idle'}
   | {kind: 'loading'}
   | {kind: 'output'; text: string}
-  | {kind: 'error'; text: string};
+  | {kind: 'error'; text: string}
+  | {kind: 'diagnostics'; items: Diagnostic[]}
+  | {kind: 'python'; code: string};
 
 const LOAD_ERROR =
   'Impossible de charger le compilateur. Vérifie ta connexion puis réessaie.';
@@ -78,6 +86,24 @@ export default function AlgoRunner({
     });
   }
 
+  function check(): Promise<void> {
+    return withCompiler((algo) => {
+      const result = parseDiagnostics(algo.check_algo(source));
+      return Array.isArray(result)
+        ? {kind: 'diagnostics', items: result}
+        : {kind: 'error', text: result.rendered};
+    });
+  }
+
+  function translate(): Promise<void> {
+    return withCompiler((algo) => {
+      const result = parseCompileResult(algo.compile_algo(source));
+      return result.ok
+        ? {kind: 'python', code: result.python}
+        : {kind: 'error', text: result.rendered};
+    });
+  }
+
   return (
     <div className={styles.runner}>
       <div className={styles.toolbar}>
@@ -90,6 +116,20 @@ export default function AlgoRunner({
             Exécuter
           </button>
         )}
+        <button
+          type="button"
+          className={clsx('button button--outline button--primary button--sm', styles.button)}
+          onClick={check}
+          disabled={loading}>
+          Vérifier
+        </button>
+        <button
+          type="button"
+          className={clsx('button button--outline button--primary button--sm', styles.button)}
+          onClick={translate}
+          disabled={loading}>
+          Python
+        </button>
       </div>
 
       {withInputs && (
@@ -119,7 +159,42 @@ export default function AlgoRunner({
         {panel.kind === 'error' && (
           <pre className={clsx(styles.panel, styles.error)}>{panel.text}</pre>
         )}
+        {panel.kind === 'diagnostics' && <Diagnostics items={panel.items} />}
+        {panel.kind === 'python' && (
+          <div className={styles.python}>
+            <CodeBlock language="python" title="Traduction Python">
+              {panel.code}
+            </CodeBlock>
+          </div>
+        )}
       </div>
     </div>
+  );
+}
+
+function position(item: Diagnostic): string {
+  if (item.line === null) return '';
+  return item.column === null
+    ? ` ligne ${item.line}`
+    : ` ligne ${item.line}, colonne ${item.column}`;
+}
+
+function Diagnostics({items}: {items: Diagnostic[]}): ReactNode {
+  if (items.length === 0) {
+    return (
+      <p className={clsx(styles.panel, styles.output)}>✓ Aucune erreur détectée</p>
+    );
+  }
+  return (
+    <ul className={clsx(styles.panel, styles.error, styles.diagnostics)}>
+      {items.map((item, index) => (
+        // Liste figée le temps de l'affichage : l'index suffit comme clé.
+        <li key={index}>
+          <code>[{item.code}]</code>
+          {position(item)} — {item.message}
+          {item.hint && <div className={styles.hint}>Aide : {item.hint}</div>}
+        </li>
+      ))}
+    </ul>
   );
 }

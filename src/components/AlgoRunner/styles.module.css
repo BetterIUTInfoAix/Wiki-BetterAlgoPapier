@@ -82,3 +82,27 @@
 .error {
   border-left-color: var(--ifm-color-danger);
 }
+
+.diagnostics {
+  list-style: none;
+  font-family: var(--ifm-font-family-monospace);
+  font-size: var(--ifm-code-font-size);
+}
+
+.diagnostics li + li {
+  margin-top: 0.5rem;
+}
+
+.hint {
+  margin-top: 0.125rem;
+  color: var(--ifm-color-emphasis-700);
+}
+
+/* Le bloc Python garde ses propres marges : on ne garde que l'écart du haut. */
+.python {
+  margin-top: 0.75rem;
+}
+
+.python > :last-child {
+  margin-bottom: 0;
+}
