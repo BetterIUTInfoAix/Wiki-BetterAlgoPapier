@@ -2,7 +2,9 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
+  COMPILER_CRASH,
   INVALID_RESPONSE,
+  guarded,
   hasMetaFlag,
   hasSaisir,
   isMissingInput,
@@ -88,6 +90,23 @@ test('isMissingInput repère une entrée saisir manquante', () => {
   );
   assert.equal(isMissingInput({...base, code: 'E301', message: 'variable inconnue «x»'}), false);
   assert.equal(isMissingInput({ok: true, output: ''}), false);
+});
+
+test('guarded lit la réponse du compilateur', () => {
+  assert.deepEqual(guarded(() => '{"ok":true,"output":"1\\n"}', parseRunResult), {
+    ok: true,
+    output: '1\n',
+  });
+});
+
+test('guarded transforme un plantage du WASM en erreur affichable', () => {
+  // Récursion infinie : le module lève « memory access out of bounds ».
+  const crash = () => {
+    throw new Error('RuntimeError: memory access out of bounds');
+  };
+  assert.equal(guarded(crash, parseRunResult), COMPILER_CRASH);
+  assert.equal(guarded(crash, parseDiagnostics), COMPILER_CRASH);
+  assert.match(COMPILER_CRASH.rendered, /Recharge la page/);
 });
 
 test('hasSaisir indique si le bloc lit des entrées', () => {

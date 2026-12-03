@@ -4,7 +4,9 @@
  * fonctions testables avec `node:test`. Le CLI est `check-algo-blocks.ts`.
  */
 import {
+  COMPILER_CRASH,
   INVALID_RESPONSE,
+  guarded,
   hasMetaFlag,
   isMissingInput,
   isRunnable,
@@ -64,15 +66,18 @@ export function judgeBlock(
   if (!isRunnable(block.meta)) return ACCEPTED;
   const expectsError = hasMetaFlag(block.meta, 'erreur');
 
-  const diagnostics = parseDiagnostics(check(block.source));
+  const diagnostics = guarded(() => check(block.source), parseDiagnostics);
   if (!Array.isArray(diagnostics)) return failure(diagnostics.code, diagnostics.message);
   if (diagnostics.length > 0) {
     const [first] = diagnostics;
     return expectsError ? ACCEPTED : failure(first.code, first.message);
   }
 
-  const result = parseRunResult(run(block.source, '[]', SEED));
-  if (result === INVALID_RESPONSE) return failure(result.code, result.message);
+  const result = guarded(() => run(block.source, '[]', SEED), parseRunResult);
+  // Un plantage ou une réponse illisible n'est jamais l'erreur attendue.
+  if (result === INVALID_RESPONSE || result === COMPILER_CRASH) {
+    return failure(result.code, result.message);
+  }
   if (expectsError) {
     return result.ok
       ? {ok: false, reason: 'exemple marqué `erreur` mais il passe'}

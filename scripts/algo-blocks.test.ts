@@ -90,6 +90,16 @@ test('un bloc erreur doit échouer', () => {
   assert.match(verdict.ok ? '' : verdict.reason, /marqué `erreur` mais il passe/);
 });
 
+test('un plantage du compilateur fait échouer le bloc sans arrêter le script', () => {
+  const crash = () => {
+    throw new Error('RuntimeError: memory access out of bounds');
+  };
+  const verdict = judgeBlock(block(''), () => NO_ERROR, crash);
+  assert.equal(verdict.ok, false);
+  assert.match(verdict.ok ? '' : verdict.reason, /INTERNE/);
+  assert.equal(judgeBlock(block('erreur'), crash, () => OK_RUN).ok, false);
+});
+
 test('une réponse illisible fait échouer le bloc', () => {
   assert.equal(judgeBlock(block(''), () => 'pas du json', () => OK_RUN).ok, false);
   assert.equal(judgeBlock(block(''), () => NO_ERROR, () => 'pas du json').ok, false);

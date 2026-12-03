@@ -45,6 +45,34 @@ export const INVALID_RESPONSE: AlgoError = Object.freeze({
   rendered: 'Le compilateur a renvoyé une réponse illisible.',
 });
 
+/**
+ * Le module WASM peut planter au lieu de répondre (récursion infinie :
+ * « memory access out of bounds »). L'instance est alors inutilisable
+ * jusqu'au rechargement de la page.
+ */
+export const COMPILER_CRASH: AlgoError = Object.freeze({
+  ok: false,
+  code: 'INTERNE',
+  phase: 'interne',
+  line: null,
+  column: null,
+  message: 'le compilateur a planté',
+  hint: null,
+  rendered:
+    'Le compilateur a planté (une récursion sans fin ?). Recharge la page pour réessayer.',
+});
+
+/** Appelle le compilateur et lit sa réponse ; un plantage devient `COMPILER_CRASH`. */
+export function guarded<T>(call: () => string, parse: (json: string) => T): T | AlgoError {
+  let json: string;
+  try {
+    json = call();
+  } catch {
+    return COMPILER_CRASH;
+  }
+  return parse(json);
+}
+
 function parseJson(json: string): unknown {
   try {
     return JSON.parse(json);

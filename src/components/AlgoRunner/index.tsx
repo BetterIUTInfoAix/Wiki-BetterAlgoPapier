@@ -14,6 +14,7 @@ import CodeBlock from '@theme-original/CodeBlock';
 
 import {loadAlgo, type AlgoModule} from './loader';
 import {
+  guarded,
   hasSaisir,
   isMissingInput,
   parseCompileResult,
@@ -71,8 +72,9 @@ export default function AlgoRunner({
 
   function run(): Promise<void> {
     return withCompiler((algo) => {
-      const result = parseRunResult(
-        algo.run_algo(source, JSON.stringify(parseInputs(inputs)), seed()),
+      const result = guarded(
+        () => algo.run_algo(source, JSON.stringify(parseInputs(inputs)), seed()),
+        parseRunResult,
       );
       if (result.ok) {
         setInputNeeded(false);
@@ -88,7 +90,7 @@ export default function AlgoRunner({
 
   function check(): Promise<void> {
     return withCompiler((algo) => {
-      const result = parseDiagnostics(algo.check_algo(source));
+      const result = guarded(() => algo.check_algo(source), parseDiagnostics);
       return Array.isArray(result)
         ? {kind: 'diagnostics', items: result}
         : {kind: 'error', text: result.rendered};
@@ -97,7 +99,7 @@ export default function AlgoRunner({
 
   function translate(): Promise<void> {
     return withCompiler((algo) => {
-      const result = parseCompileResult(algo.compile_algo(source));
+      const result = guarded(() => algo.compile_algo(source), parseCompileResult);
       return result.ok
         ? {kind: 'python', code: result.python}
         : {kind: 'error', text: result.rendered};
