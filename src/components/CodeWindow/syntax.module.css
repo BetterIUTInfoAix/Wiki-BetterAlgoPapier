@@ -1,0 +1,19 @@
+/**
+ * Palette de coloration syntaxique algo-papier, partagée par toutes les
+ * fenêtres de code de la landing. Une seule source de vérité :
+ * clair ≈ thème Prism github, sombre ≈ dracula.
+ */
+
+.keyword { color: #d73a49; font-weight: 600; }
+.type { color: #e36209; }
+.string { color: #032f62; }
+.function { color: #6f42c1; }
+.comment { color: #6a737d; font-style: italic; }
+.number { color: #005cc5; }
+
+[data-theme='dark'] .keyword { color: #ff79c6; }
+[data-theme='dark'] .type { color: #8be9fd; }
+[data-theme='dark'] .string { color: #f1fa8c; }
+[data-theme='dark'] .function { color: #50fa7b; }
+[data-theme='dark'] .comment { color: #6272a4; }
+[data-theme='dark'] .number { color: #bd93f9; }

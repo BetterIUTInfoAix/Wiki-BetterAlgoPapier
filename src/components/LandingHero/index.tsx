@@ -1,8 +1,10 @@
 import type {ReactNode} from 'react';
-import clsx from 'clsx';
 import Link from '@docusaurus/Link';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import Heading from '@theme/Heading';
+
+import CodeWindow from '@site/src/components/CodeWindow';
+import syntax from '@site/src/components/CodeWindow/syntax.module.css';
 
 import styles from './styles.module.css';
 
@@ -12,35 +14,24 @@ import styles from './styles.module.css';
  */
 function AlgoExample(): ReactNode {
   return (
-    <div
-      className={styles.algoBlock}
-      role="img"
-      aria-label="Exemple d'algorithme">
-      <div className={styles.algoHeader}>
-        <span className={styles.algoDot} />
-        <span className={styles.algoDot} />
-        <span className={styles.algoDot} />
-        <span className={styles.algoFilename}>bonjour.algo</span>
-      </div>
-      <pre className={styles.algoPre}>
-        <code>
-          <span className={styles.algoComment}>{"// Mon premier algorithme"}</span>
-          {'\n'}
-          <span className={styles.algoKeyword}>algorithme</span> bonjour
-          {'\n'}
-          <span className={styles.algoKeyword}>debut</span>
-          {'\n'}
-          <span className={styles.algoKeyword}>declarer</span> prenom : <span className={styles.algoType}>string</span>;
-          {'\n'}
-          <span className={styles.algoFunction}>afficher</span> (<span className={styles.algoString}>"Ton prénom ? "</span>);
-          {'\n'}
-          <span className={styles.algoFunction}>saisir</span> (prenom);
-          {'\n'}
-          <span className={styles.algoFunction}>afficher</span> (<span className={styles.algoString}>"Enchanté, "</span> + prenom);
-          {'\n'}
-          <span className={styles.algoKeyword}>fin</span>
-        </code>
-      </pre>
+    <div role="img" aria-label="Exemple d'algorithme">
+      <CodeWindow filename="bonjour.algo">
+        <span className={syntax.comment}>{"// Mon premier algorithme"}</span>
+        {'\n'}
+        <span className={syntax.keyword}>algorithme</span> bonjour
+        {'\n'}
+        <span className={syntax.keyword}>debut</span>
+        {'\n'}
+        <span className={syntax.keyword}>declarer</span> prenom : <span className={syntax.type}>string</span>;
+        {'\n'}
+        <span className={syntax.function}>afficher</span> (<span className={syntax.string}>"Ton prénom ? "</span>);
+        {'\n'}
+        <span className={syntax.function}>saisir</span> (prenom);
+        {'\n'}
+        <span className={syntax.function}>afficher</span> (<span className={syntax.string}>"Enchanté, "</span> + prenom);
+        {'\n'}
+        <span className={syntax.keyword}>fin</span>
+      </CodeWindow>
     </div>
   );
 }
