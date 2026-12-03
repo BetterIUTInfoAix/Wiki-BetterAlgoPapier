@@ -15,7 +15,7 @@ format: mdx
 
 ## Le minimum vital
 
-```algo
+```algo norun
 si (moyenne >= 10)
     afficher ("Admis");
 sinon
@@ -25,7 +25,7 @@ fsi
 
 Avec un cas du milieu :
 
-```algo
+```algo norun
 si (note vaut 20)
     afficher ("Parfait");
 sinon_si (note vaut 10)
@@ -51,7 +51,7 @@ Si la moyenne avait valu 8, on aurait sauté le premier bloc et exécuté le `si
 
 Quand tu testes la même variable contre plein de valeurs, `choix_sur` est plus lisible :
 
-```algo
+```algo norun
 choix_sur (jour)
     cas 1 :
         afficher ("Lundi");
@@ -86,7 +86,7 @@ Chaque `si` veut son `fsi`, chaque `choix_sur` son `fchoix`. Si ton programme se
 <details>
 <summary>Solutions</summary>
 
-```algo
+```algo norun
 si (age >= 18)
     afficher ("Majeur");
 sinon
@@ -94,7 +94,7 @@ sinon
 fsi
 ```
 
-```algo
+```algo norun
 si (age vaut 18)
     afficher ("Tout juste majeur");
 sinon_si (age >= 18)
@@ -104,7 +104,7 @@ sinon
 fsi
 ```
 
-```algo
+```algo norun
 choix_sur (mois)
     cas 1 :
         afficher ("janvier");

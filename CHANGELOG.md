@@ -11,6 +11,14 @@ versionnée séparément.
 
 ## [Non publié]
 
+### Ajouté
+
+- Blocs `algo` exécutables : sous chaque bloc, les boutons **Exécuter**
+  (avec un champ *Entrées* pour les `saisir`), **Vérifier** et **Python**,
+  propulsés par le compilateur AlgoCompiler compilé en WASM et chargé au
+  premier clic. Les extraits qui ne tournent pas seuls sont marqués
+  ` ```algo norun ` (voir CONTRIBUTING.md).
+
 ### Modifié
 
 - Page d'accueil : la section « compilateur » présente désormais

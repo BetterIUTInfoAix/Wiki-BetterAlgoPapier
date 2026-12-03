@@ -5,9 +5,34 @@ Merci de ton aide ! Ce document explique comment contribuer au wiki.
 ## Règles générales
 
 1. **1 page = 1 notion** — chaque page traite un seul concept.
-2. **Exemples vérifiés** — tous les blocs ```` ```algo ```` doivent fonctionner dans l'extension VSCode v1.0.5.
+2. **Exemples vérifiés** — tous les blocs ```` ```algo ```` doivent fonctionner dans l'extension VSCode v1.0.5 et, sauf marque `norun`, s'exécuter dans le wiki (voir ci-dessous).
 3. **Ton simple** — phrases courtes, tableaux comparatifs, 1 anti-exemple par page langage.
 4. **Structure pédagogique** — chaque page suit le plan : idée en une phrase → minimum vital → pas à pas → piège Casali → à toi → prochaine étape.
+
+## Blocs `algo` exécutables
+
+Sous chaque bloc ```` ```algo ````, le wiki affiche trois boutons, branchés sur le compilateur [AlgoCompiler](https://github.com/BetterIUTInfoAix/AlgoCompiler) (compilé en WASM, chargé au premier clic) :
+
+- **Exécuter** — lance le programme. Si le bloc contient `saisir`, un champ *Entrées* apparaît : une ligne par `saisir`, dans l'ordre.
+- **Vérifier** — liste toutes les erreurs détectées, sans exécuter.
+- **Python** — affiche la traduction Python.
+
+Deux marques, écrites après `algo` sur la ligne d'ouverture, changent ce comportement :
+
+````md
+```algo norun
+si (moyenne >= 10)
+    afficher ("Admis");
+fsi
+```
+````
+
+| Marque | Quand l'utiliser | Effet |
+|---|---|---|
+| `norun` | Extrait qui ne tourne pas seul : variable déclarée ailleurs, routine définie dans un autre bloc, simple expression (`age >= 18`). | Le bouton **Exécuter** disparaît ; **Vérifier** et **Python** restent. |
+| `erreur` | Exemple **faux exprès** (anti-exemple, page des erreurs fréquentes). | Aucun effet visible : tous les boutons restent, pour que l'élève voie l'erreur. |
+
+Les marques se combinent (` ```algo norun erreur `).
 
 ## Ajouter un exercice interactif
 
@@ -140,9 +165,9 @@ docs/           → Pages de cours (.md ou .mdx)
 .github/
   ISSUE_TEMPLATE/ → Formulaires d'issue (signalements élèves)
 src/
-  components/   → Composants React (Landing*, Exercises/, ReportIssue/)
+  components/   → Composants React (Landing*, Exercises/, ReportIssue/, AlgoRunner/)
   pages/        → Pages React (index.tsx = landing)
-  theme/        → Swizzles Docusaurus (MDXComponents, DocItem/Footer, prism-include-languages)
+  theme/        → Swizzles Docusaurus (MDXComponents, DocItem/Footer, CodeBlock, prism-include-languages)
   css/          → Thème global (custom.css)
 ```
 
@@ -151,6 +176,7 @@ src/
 ```bash
 npm install
 npm run typecheck
+npm test
 npm run build
 npm run serve
 ```

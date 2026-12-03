@@ -60,7 +60,7 @@ fin
 
 La référence documente deux opérations de redimensionnement, mais leur autorisation reste à clarifier avec la règle qui proscrit l’allocation dynamique :
 
-```algo
+```algo norun
 redimensionner (notes, 60);
 allonger (notes, 5);
 ```

@@ -28,7 +28,7 @@ fin
 
 Tape `pour` + `Tab` :
 
-```algo
+```algo norun
 pour (i variant_de min a max)
 faire
     afficher (i);
