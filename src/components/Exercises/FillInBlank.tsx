@@ -1,4 +1,4 @@
-import {useState, useEffect, useCallback, useRef} from 'react';
+import {useState, useEffect, useCallback, useRef, useEffectEvent} from 'react';
 import clsx from 'clsx';
 import type {FillInBlankConfig} from './types';
 import {renderInline} from './Inline';
@@ -33,7 +33,12 @@ export default function FillInBlank({id, title, blanks, hint}: FillInBlankConfig
 
   // Restaurer les réponses avec leur état afin que « Résolu » corresponde au
   // texte réellement conservé dans les champs.
-  useEffect(() => {
+  // useEffectEvent (stable depuis React 19.2) : la restauration lit les
+  // dernières props (blanks) sans les rendre réactives. Sans cela, un
+  // re-render du parent MDX (qui recrée le tableau de props à chaque rendu)
+  // réexécuterait l'effet et écraserait la saisie en cours avec les valeurs
+  // restaurées.
+  const restoreValues = useEffectEvent(() => {
     try {
       const stored = localStorage.getItem(storageKey);
       if (stored && stored !== 'solved') {
@@ -72,10 +77,15 @@ export default function FillInBlank({id, title, blanks, hint}: FillInBlankConfig
       }
     } catch {
       // localStorage indisponible ou donnée invalide — démarrer vide
-    } finally {
-      setStorageReady(true);
     }
-  }, [storageKey, blanks]);
+  });
+
+  // Ne se réexécute qu'au montage (ou si l'id change) : la restauration ne
+  // doit jamais écraser une saisie en cours.
+  useEffect(() => {
+    restoreValues();
+    setStorageReady(true);
+  }, [storageKey, restoreValues]);
 
   useEffect(() => {
     if (!storageReady) return;
