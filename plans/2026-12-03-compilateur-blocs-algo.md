@@ -2,7 +2,7 @@
 
 > **Pour les agents :** sous-skill requis : superpowers:subagent-driven-development (recommandé) ou superpowers:executing-plans, tâche par tâche. Les étapes utilisent des cases `- [ ]`.
 
-**Objectif :** sous chaque bloc ` ```algo ` du wiki, trois boutons — **Exécuter**, **Vérifier**, **Python** — qui appellent le compilateur AlgoCompiler compilé en WASM, dans le navigateur, sans serveur.
+**Objectif :** sous chaque bloc ` ```algo ` du wiki, trois boutons — **Exécuter**, **Vérifier**, **Python** — qui appellent le compilateur AlgoCompiler compilé en WASM, dans le navigateur, sans serveur. La CI vérifie que chaque exemple tourne, et une PR de mise à jour s'ouvre toute seule à chaque nouvelle release du compilateur.
 
 **Architecture :** swizzle *wrap* de `@theme/CodeBlock` (réputé `safe`) : on rend le bloc d'origine, puis un composant `AlgoRunner` si `className === 'language-algo'`. Le module WASM est importé dynamiquement **au premier clic** (`import('algo-wasm')`), jamais au rendu : rien ne tourne au SSR, et les pages ne téléchargent pas les 230 Ko de `.wasm` tant qu'on ne clique pas. Webpack repère le `new URL('algo_playground_bg.wasm', import.meta.url)` du module généré et émet le `.wasm` lui-même, sous la `baseUrl` : pas de copie dans `static/`, `init()` sans argument.
 
@@ -26,6 +26,9 @@ Toutes ont été testées le 2026-12-03 dans une copie isolée du wiki :
 - Graine : `Date.now() % 4294967296` (comme le playground).
 - Entrées `saisir` : une ligne par `saisir`. Les lignes vides comptent, sauf le dernier retour à la ligne du champ (règle du playground, `readInputs` dans `AlgoCompiler/playground/app.js`).
 - Le bouton **Exécuter** est masqué si la meta du bloc contient le mot `norun` (` ```algo norun `). **Vérifier** et **Python** restent toujours affichés.
+- La meta `erreur` (` ```algo erreur `) marque un exemple **faux exprès**. Elle ne change rien à l'interface ; le script de la tâche 5 exige que ce bloc échoue.
+- Les métas sont des mots séparés par des espaces : `norun` ne correspond pas à `norunning`.
+- Version du compilateur : uniquement la dernière release **non préliminaire** d'AlgoCompiler, au format `^v[0-9]+\.[0-9]+\.[0-9]+$`. Toute autre valeur est rejetée avant d'être utilisée dans un shell ou une URL.
 - Textes de l'interface en français, tutoiement comme le reste du wiki.
 - Styles : variables Infima uniquement (`--ifm-*`), compatibles clair/sombre, contraste AA. Prendre `src/components/Exercises/styles.module.css` comme modèle.
 - Toute sortie (programme, erreur `rendered`, Python) est rendue comme **texte** React, jamais en `dangerouslySetInnerHTML`.
@@ -47,6 +50,9 @@ Toutes ont été testées le 2026-12-03 dans une copie isolée du wiki :
 - [ ] Vérifier que l'archive existe :
   `gh release view v0.2.0 -R BetterIUTInfoAix/AlgoCompiler --json assets -q '.assets[].name'`
   doit lister `algocompiler-wasm-web-v0.2.0.tgz` et son `.sha256`.
+- [ ] **À faire par le mainteneur du wiki (réglage de sécurité, pas par un agent)** : dans *Settings → Actions → General → Workflow permissions*, cocher « Allow GitHub Actions to create and approve pull requests ». Ce réglage est nécessaire pour la tâche 6.
+  - Vérification : `gh api repos/BetterIUTInfoAix/Wiki-BetterAlgoPapier/actions/permissions/workflow` doit renvoyer `"can_approve_pull_request_reviews":true`.
+  - Au 2026-12-03, il renvoie `false`.
 
 ## Tâche 1 : protocole (fonctions pures) et outillage de test
 
@@ -74,7 +80,8 @@ export function parseRunResult(json: string): RunResult;
 export function parseCompileResult(json: string): CompileResult;
 export function parseDiagnostics(json: string): Diagnostic[] | AlgoError;
 export function parseInputs(text: string): string[];
-export function isRunnable(metastring: string | undefined): boolean;
+export function hasMetaFlag(metastring: string | undefined, flag: string): boolean;
+export function isRunnable(metastring: string | undefined): boolean; // !hasMetaFlag(meta, 'norun')
 export function isMissingInput(result: RunResult): boolean;
 export function hasSaisir(source: string): boolean; // /\bsaisir\s*\(/i
 ```
@@ -86,6 +93,7 @@ export function hasSaisir(source: string): boolean; // /\bsaisir\s*\(/i
   - `parseDiagnostics('[]')` → `[]` ; un diagnostic `E102` ligne 1 colonne 13 est conservé ; `parseDiagnostics('{}')` → `INVALID_RESPONSE`
   - `parseInputs('')` → `[]` ; `parseInputs('a\nb\n')` → `['a','b']` ; `parseInputs('a\n\nb')` → `['a','','b']` ; `parseInputs('a\r\nb')` → `['a','b']`
   - `isRunnable(undefined)` → `true` ; `isRunnable('norun')` → `false` ; `isRunnable('title="x" norun')` → `false` ; `isRunnable('norunning')` → `true`
+  - `hasMetaFlag('erreur', 'erreur')` → `true` ; `hasMetaFlag('norun erreur', 'erreur')` → `true` ; `hasMetaFlag(undefined, 'erreur')` → `false`
   - `isMissingInput` → `true` pour `{ok:false, code:'E301', message:'saisir : aucune entrée fournie pour «x» …'}`, `false` pour un autre `E301`
   - `hasSaisir('saisir (x);')` → `true` ; `hasSaisir('afficher ("saisir");')` → `true` (accepté : simple indice d'interface)
 - [ ] **Étape 2 :** `npm test` (script : `node --test "src/**/*.test.ts"`) → échec, module `./protocol.ts` introuvable.
@@ -168,17 +176,113 @@ export function hasSaisir(source: string): boolean; // /\bsaisir\s*\(/i
   - `docs/routines/fonctions.md` : 56
   - `docs/donnees/builtins.md` : 53, 82 — **provisoire** : `isdigit`/`isalpha` ne sont pas encore dans l'interpréteur ([BetterIUTInfoAix/AlgoCompiler#35](https://github.com/BetterIUTInfoAix/AlgoCompiler/issues/35)). À retirer quand #35 sera livré.
 
-  Ne **pas** marquer les blocs de `guides/erreurs-frequentes.md` : leurs erreurs sont le sujet de la page.
+  Ne **pas** marquer `norun` les blocs de `guides/erreurs-frequentes.md` : leurs erreurs sont le sujet de la page. À la place, marquer `erreur` ses trois blocs faux exprès (lignes 18, 26, 44), pour la tâche 5.
 - [ ] **Étape 2 :** vérifier que la coloration Prism (`src/prism/algo-papier.js`) n'est pas affectée par la meta : un bloc `norun` reste coloré dans `npm run serve`.
 - [ ] **Étape 3 : `CONTRIBUTING.md`.** Nouvelle section « Blocs `algo` exécutables » :
   - les trois boutons ;
-  - quand mettre `norun` ;
-  - la règle « Exemples vérifiés » : un bloc sans `norun` doit s'exécuter dans le wiki.
+  - quand mettre `norun` et quand mettre `erreur` ;
+  - la règle « Exemples vérifiés » : un bloc sans `norun` doit s'exécuter dans le wiki, et la CI le contrôle (tâche 5).
 - [ ] **Étape 4 : `CHANGELOG.md`.** Sous `## [Non publié]`, `### Ajouté` : boutons Exécuter / Vérifier / Python sur les blocs `algo`, propulsés par AlgoCompiler (WASM).
 - [ ] **Étape 5 :** `npm run typecheck && npm test && npm run build` → succès.
 - [ ] **Étape 6 : commit** `docs(algo-runner): marque les extraits non exécutables et documente norun`
 
+## Tâche 5 : vérifier tous les blocs `algo` en CI
+
+**Fichiers :**
+- Créer : `scripts/check-algo-blocks.ts`, `scripts/algo-blocks.ts`, `scripts/algo-blocks.test.ts`
+- Modifier : `package.json` (script `"check:algo": "node scripts/check-algo-blocks.ts"`, et `test` élargi à `"node --test \"src/**/*.test.ts\" \"scripts/**/*.test.ts\""`), `.github/workflows/deploy.yml` (étape `npm run check:algo` après `npm test`)
+
+**Interfaces :**
+- Consomme : `hasMetaFlag`, `isRunnable`, `parseRunResult`, `parseDiagnostics`, `isMissingInput` (tâche 1, importés via `../src/components/AlgoRunner/protocol.ts`).
+- Produit :
+  ```ts
+  // algo-blocks.ts (pur, sans WASM ni disque)
+  export type AlgoBlock = {file: string; line: number; meta: string; source: string};
+  export function extractAlgoBlocks(file: string, markdown: string): AlgoBlock[];
+  export type BlockVerdict = {ok: true} | {ok: false; reason: string};
+  export function judgeBlock(
+    block: AlgoBlock,
+    check: (source: string) => string,          // check_algo
+    run: (source: string, inputs: string, seed: number) => string, // run_algo
+  ): BlockVerdict;
+  ```
+
+**Règles de `judgeBlock`** (graine fixe `1`, entrées `"[]"`) :
+- `norun` → toujours `ok` : le bloc n'est ni vérifié ni exécuté.
+- `erreur` → `ok` seulement si `check` renvoie au moins un diagnostic **ou** si `run` échoue. Sinon `reason` vaut « exemple marqué `erreur` mais il passe ».
+- Autres blocs → `ok` si `check` renvoie `[]` **et** si `run` réussit ou échoue uniquement par entrée manquante (`isMissingInput`). En effet, les blocs avec `saisir` attendent des entrées qu'on ne connaît pas. Sinon `reason` vaut `[CODE] message`.
+- Réponse illisible (`INVALID_RESPONSE`) → échec.
+
+- [ ] **Étape 1 : tests qui échouent** (`algo-blocks.test.ts`, avec des `check`/`run` factices) :
+  - `extractAlgoBlocks` sur un Markdown contenant ` ```algo norun `, ` ```algo ` et ` ```python ` → deux blocs, `meta` `'norun'` et `''`, `line` = numéro de la ligne de clôture d'ouverture (en partant de 1).
+  - Les 6 cas des règles ci-dessus, dont un bloc avec entrée manquante → `ok`, un `erreur` qui passe → échec, un bloc normal en `E301 variable inconnue` → échec dont la `reason` contient `E301`.
+- [ ] **Étape 2 :** `npm test` → échec.
+- [ ] **Étape 3 : implémenter `algo-blocks.ts`**, puis `check-algo-blocks.ts` (le CLI) :
+  - parcourir récursivement `docs/` (`.md` et `.mdx`) ;
+  - charger le WASM avec `initSync({module: readFileSync(fileURLToPath(import.meta.resolve('algo-wasm/algo_playground_bg.wasm')))})` ;
+  - afficher `fichier:ligne raison` pour chaque échec, puis `N blocs vérifiés, M en échec` ;
+  - code de sortie `1` s'il y a au moins un échec.
+- [ ] **Étape 4 :** `npm test` → passe. Puis `npm run check:algo` → `0 en échec` (avec les métas de la tâche 4). Contrôle : retirer temporairement un `norun` de `docs/tests/conditions.md` → le script échoue sur ce bloc avec `E301`, puis remettre le `norun`.
+- [ ] **Étape 5 : commit** `ci(algo): vérifie que chaque bloc algo du wiki s'exécute`
+
+## Tâche 6 : PR automatique à chaque nouvelle release du compilateur
+
+**Fichiers :**
+- Créer : `scripts/algo-wasm-version.ts`, `scripts/algo-wasm-version.test.ts`
+- Créer : `.github/workflows/bump-algo-wasm.yml`
+- Modifier : `CONTRIBUTING.md` (section « Mettre à jour le compilateur »)
+
+**Interfaces :**
+- Produit :
+  ```ts
+  // algo-wasm-version.ts
+  export const RELEASES = 'https://github.com/BetterIUTInfoAix/AlgoCompiler/releases/download';
+  export function isValidTag(tag: string): boolean;          // ^v\d+\.\d+\.\d+$
+  export function assetName(tag: string): string;            // algocompiler-wasm-web-<tag>.tgz
+  export function downloadUrl(tag: string): string;          // `${RELEASES}/<tag>/<assetName>`
+  export function currentTag(packageJson: string): string;   // lit dependencies['algo-wasm'] ; lève une erreur si absent ou au mauvais format
+  ```
+  Avec `node scripts/algo-wasm-version.ts current`, le script affiche la version figée dans `package.json`. Avec `node scripts/algo-wasm-version.ts url <tag>`, il affiche l'URL de l'archive, ou sort en code `1` si la version n'est pas valide.
+
+- [ ] **Étape 1 : tests qui échouent :**
+  - `isValidTag('v0.3.0')` → `true` ; `'v0.3'`, `'0.3.0'`, `'v0.3.0-rc1'`, `'v0.3.0;rm'` → `false`.
+  - `downloadUrl('v0.3.0')` → `https://github.com/BetterIUTInfoAix/AlgoCompiler/releases/download/v0.3.0/algocompiler-wasm-web-v0.3.0.tgz`.
+  - `currentTag` sur un `package.json` avec l'URL v0.2.0 → `'v0.2.0'`. Sans `algo-wasm`, ou avec une autre URL → lève une erreur.
+- [ ] **Étape 2 :** `npm test` → échec. **Étape 3 :** implémenter. **Étape 4 :** `npm test` → passe.
+- [ ] **Étape 5 : écrire `bump-algo-wasm.yml`.**
+  - Déclencheurs : `schedule: cron '17 6 * * *'` et `workflow_dispatch`.
+  - `permissions: {contents: write, pull-requests: write}`, `concurrency: bump-algo-wasm`.
+  - Même style que `deploy.yml` (actions en `@vN`, Node lu dans `.nvmrc`).
+  - Toutes les valeurs sont passées par `env:`, jamais interpolées `${{ }}` dans un `run:`.
+
+  Étapes, chacune s'arrête **en succès** (`exit 0`, avec un `::notice::`) quand il n'y a rien à faire :
+  1. `LATEST=$(gh release view -R BetterIUTInfoAix/AlgoCompiler --json tagName -q .tagName)`, puis validation avec `isValidTag` (sinon échec).
+  2. `CURRENT=$(node scripts/algo-wasm-version.ts current)`. Si `LATEST == CURRENT` → « déjà à jour ».
+  3. L'archive `assetName(LATEST)` n'est pas encore attachée à la release → « archive web pas encore publiée ». Le cron suivant réessaiera.
+  4. La branche `deps/algo-wasm-$LATEST` existe déjà sur `origin` (`git ls-remote --exit-code --heads`) → « PR déjà ouverte ».
+  5. `gh release download "$LATEST" -p "$ASSET" -p "$ASSET.sha256"` dans `$RUNNER_TEMP`, puis `sha256sum -c`. Une empreinte qui ne correspond pas → **échec**.
+  6. `npm ci`, puis `npm install "algo-wasm@$(node scripts/algo-wasm-version.ts url "$LATEST")"`.
+  7. `npm run typecheck && npm test && npm run build`. Un échec ici → **le job échoue**, sans PR.
+  8. `npm run check:algo`, sortie capturée. Un échec ici n'arrête pas le job : la PR est ouverte en **brouillon** et la sortie va dans sa description. La cause la plus probable est un exemple à adapter, et c'est dans cette PR qu'on l'adaptera.
+  9. Branche `deps/algo-wasm-$LATEST`, auteur `github-actions[bot]`, commit `chore(deps): algo-wasm $LATEST` (uniquement `package.json` et `package-lock.json`), push.
+  10. Ouvrir la PR avec `gh pr create` (`GH_TOKEN: ${{ github.token }}`), vers `main`. Description :
+      - lien vers les notes de version `https://github.com/BetterIUTInfoAix/AlgoCompiler/releases/tag/$LATEST` ;
+      - résultat des vérifications 7 et 8 ;
+      - la phrase : « La CI du wiki ne se lance pas sur une PR ouverte par GitHub Actions : les vérifications ci-dessus en tiennent lieu. Pour la relancer, ferme puis rouvre la PR. »
+- [ ] **Étape 6 : `CONTRIBUTING.md`, section « Mettre à jour le compilateur ».**
+  - Le workflow quotidien et ce qu'il vérifie.
+  - Que faire d'une PR brouillon : adapter les blocs listés, ou ouvrir une issue dans AlgoCompiler si c'est une régression du compilateur.
+  - Mise à jour manuelle : `npm install "algo-wasm@$(node scripts/algo-wasm-version.ts url vX.Y.Z)"`.
+- [ ] **Étape 7 : vérifier localement** ce qui peut l'être :
+  - `npm test` → passe ;
+  - `node scripts/algo-wasm-version.ts current` → `v0.2.0` ;
+  - `node scripts/algo-wasm-version.ts url 'v0.3.0;x'` → code de sortie `1` ;
+  - si `actionlint` est disponible, `actionlint .github/workflows/bump-algo-wasm.yml` → 0 erreur.
+- [ ] **Étape 8 : commit** `ci(deps): PR automatique à chaque release d'AlgoCompiler`
+
+**Vérification après merge sur `main`** (un `workflow_dispatch` n'est possible que depuis la branche par défaut) : lancer le workflow à la main. Tant que `v0.2.0` est la dernière release, il doit se terminer en succès avec la notice « déjà à jour ». Le chemin complet (branche, PR) ne sera exercé qu'à la prochaine release d'AlgoCompiler. Le signaler dans la PR comme limite connue.
+
 ## Hors périmètre (suites possibles)
 
-- Script de CI qui exécute tous les blocs sans `norun` et échoue si l'un d'eux ne passe pas : il garantirait la règle « Exemples vérifiés ». À proposer en issue après la livraison.
-- Retirer les deux `norun` provisoires de `builtins.md` quand AlgoCompiler#35 sera livré, puis monter la version d'`algo-wasm`.
+- Déclenchement immédiat depuis AlgoCompiler (`repository_dispatch` à la fin de la release) au lieu du cron quotidien. Il faudrait un jeton inter-dépôts stocké en secret dans AlgoCompiler. Le cron suffit : il y a au plus un jour de délai.
+- Retirer les deux `norun` provisoires de `builtins.md` quand AlgoCompiler#35 sera livré. La PR automatique de la tâche 6 sera le bon endroit pour le faire.
