@@ -24,6 +24,9 @@ versionnée séparément.
 
 ### Modifié
 
+- Compilateur AlgoCompiler v0.3.0 : les exemples `isdigit` / `isalpha` de
+  « Fonctions intégrées » s'exécutent (fonctions sur les caractères) ; une
+  récursion sans fin affiche une erreur au lieu de bloquer les boutons.
 - Page d'accueil : la section « compilateur » présente désormais
   **AlgoCompiler** comme disponible (playground web + CLI), avec boutons
   d'action vers le playground et le dépôt. Tagline et README mises à jour.
